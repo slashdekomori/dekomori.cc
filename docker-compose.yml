@@ -1,8 +1,6 @@
 services:
   web:
-    image: nginx:alpine
+    image: ghcr.io/slashdekomori/dekomori.cc:latest
     restart: always
     ports:
       - 80:80
-    volumes:
-      - .:/usr/share/nginx/html:ro
