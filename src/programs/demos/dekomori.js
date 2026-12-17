@@ -11,20 +11,29 @@ export const settings = {
 
 const { floor } = Math
 
+// Precompute the brightness palette so we don't build a new HSL string for
+// every cell on every frame.
+const BASE_LEVEL = 22
+const COLORS = Array.from({ length : 101 }, (_, i) => `hsl(0, 0%, ${i}%)`)
+const BASE_COLOR = COLORS[BASE_LEVEL]
+
 export function main(coord, context, cursor, buffer) {
   const a = context.metrics.aspect
-  const t = context.time * 0.0005
 
-  const bg = background(coord, context, cursor, buffer)
+  const char = background(coord, context, cursor, buffer)
 
   // const g = glow(coord, cursor, a)
   const r = ripple(coord, context, a)
 
-  const b = 22 + r * 50
+  let color = BASE_COLOR
+  if (r > 0) {
+    const level = Math.min(100, Math.round(BASE_LEVEL + r * 50))
+    color = COLORS[level]
+  }
 
   return {
-    char  : bg.char,
-    color : `hsl(0, 0%, ${b}%)`,
+    char,
+    color,
   }
 }
 

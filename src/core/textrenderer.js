@@ -69,7 +69,15 @@ function render(context, buffer) {
 			if (!isSameCell(newCell, oldCell)) {
 				if (rowNeedsUpdate == false) updatedRowNum++
 				rowNeedsUpdate = true
-				backBuffer[idx] = {...newCell}
+				if (oldCell && typeof oldCell == 'object') {
+					// Reuse the previous cell object instead of allocating a copy.
+					oldCell.char = newCell.char
+					oldCell.fontWeight = newCell.fontWeight
+					oldCell.color = newCell.color
+					oldCell.backgroundColor = newCell.backgroundColor
+				} else {
+					backBuffer[idx] = {...newCell}
+				}
 			}
 		}
 

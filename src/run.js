@@ -255,7 +255,11 @@ export function run(program, runSettings, userData = {}) {
 			timeSample = t - delta % interval // adjust timeSample
 			state.time = t + timeOffset       // increment time + initial offs
 			state.frame++                     // increment frame counter
-			storage.store(LOCAL_STORAGE_KEY_STATE, state) // store state
+			// Only persist state every frame when state restoration is enabled;
+			// otherwise this is a synchronous localStorage write per frame.
+			if (settings.restoreState) {
+				storage.store(LOCAL_STORAGE_KEY_STATE, state)
+			}
 
 			// Cursor update
 			const cursor = {
@@ -303,14 +307,20 @@ export function run(program, runSettings, userData = {}) {
 						// Override content:
 						// buffer[idx] = program.main({x:i, y:j, index:idx}, context, cursor, buffer, userData)
 						const out = program.main({x:i, y:j, index:idx}, context, cursor, buffer, userData)
+						let cell = buffer[idx]
+						if (typeof cell != 'object' || cell === null) {
+							cell = buffer[idx] = {...DEFAULT_CELL_STYLE, char : cell ?? EMPTY_CELL}
+						}
 						if (typeof out == 'object' && out !== null) {
-							buffer[idx] = {...buffer[idx], ...out}
+							// Mutate the existing cell in place to avoid allocating a
+							// new object for every cell on every frame.
+							Object.assign(cell, out)
 						} else {
-							buffer[idx] = {...buffer[idx], char : out}
+							cell.char = out
 						}
 						// Fix undefined / null / etc.
-						if (!Boolean(buffer[idx].char) && buffer[idx].char !== 0) {
-							buffer[idx].char = EMPTY_CELL
+						if (!Boolean(cell.char) && cell.char !== 0) {
+							cell.char = EMPTY_CELL
 						}
 					}
 				}
